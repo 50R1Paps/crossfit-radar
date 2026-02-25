@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CrossFit Performance Radar</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Courier New', monospace;
+      background: #0a0a0a;
+      color: #fff;
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* HEADER */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #00ff88;
+      padding-bottom: 30px;
+      margin-bottom: 40px;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: #999;
+      letter-spacing: 0.5px;
+    }
+
+    .overall-score {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .score-value {
+      font-size: 3rem;
+      font-weight: 900;
+      color: #00ff88;
+      text-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+    }
+
+    .score-label {
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      color: #666;
+    }
+
+    /* MAIN GRID */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      margin-bottom: 40px;
+    }
+
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: #111;
+      padding: 30px;
+      border: 1px solid #222;
+    }
+
+    .radar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    .radar-container {
+      position: relative;
+      height: 400px;
+      width: 100%;
+    }
+
+    .score-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+    }
+
+    .score-card {
+      padding: 20px;
+      border: 2px solid #222;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .score-card.strength { border-color: #ff6b6b; }
+    .score-card.strength:hover { background: rgba(255, 107, 107, 0.1); }
+
+    .score-card.gymnastics { border-color: #4ecdc4; }
+    .score-card.gymnastics:hover { background: rgba(78, 205, 196, 0.1); }
+
+    .score-card.engine { border-color: #ffe66d; }
+    .score-card.engine:hover { background: rgba(255, 230, 109, 0.1); }
+
+    .card-label {
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+      color: #999;
+      text-transform: uppercase;
+    }
+
+    .card-value {
+      font-size: 2rem;
+      font-weight: 900;
+    }
+
+    /* INPUT SECTION */
+    .input-section h2 {
+      font-size: 1.3rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 15px;
+    }
+
+    .input-group label {
+      font-size: 0.85rem;
+      color: #aaa;
+      letter-spacing: 0.5px;
+    }
+
+    .input-group input {
+      background: #0a0a0a;
+      border: 1px solid #333;
+      color: #00ff88;
+      padding: 10px 12px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: #00ff88;
+      box-shadow: 0 0 10px rgba(0, 255, 136, 0.2);
+    }
+
+    .ratio-display {
+      font-size: 0.75rem;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    .fieldset-group {
+      border: 1px solid #222;
+      padding: 15px;
+      margin: 10px 0;
+    }
+
+    .fieldset-group legend {
+      font-size: 0.9rem;
+      color: #00ff88;
+      padding: 0 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .time-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .time-input input {
+      flex: 1;
+      max-width: 70px;
+    }
+
+    .time-input span {
+      color: #666;
+      font-weight: bold;
+    }
+
+    .breakdown-button {
+      background: #00ff88;
+      color: #0a0a0a;
+      border: none;
+      padding: 12px 20px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    .breakdown-button:hover {
+      background: #00dd77;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 255, 136, 0.3);
+    }
+
+    /* BREAKDOWN SECTION */
+    .breakdown-section {
+      background: #111;
+      padding: 30px;
+      border: 1px solid #222;
+      border-top: 2px solid #00ff88;
+      margin-bottom: 40px;
+      display: none;
+    }
+
+    .breakdown-section.show {
+      display: block;
+    }
+
+    .breakdown-section h2 {
+      font-size: 1.3rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .breakdown-category {
+      border: 1px solid #222;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .breakdown-category h3 {
+      font-size: 0.95rem;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .breakdown-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #1a1a1a;
+      font-size: 0.9rem;
+    }
+
+    .breakdown-item.total {
+      border-top: 1px solid #00ff88;
+      border-bottom: none;
+      margin-top: 8px;
+      padding: 12px 0;
+      font-weight: bold;
+      color: #00ff88;
+    }
+
+    .breakdown-item .score {
+      font-weight: bold;
+      min-width: 40px;
+      text-align: right;
+    }
+
+    /* FOOTER */
+    footer {
+      padding: 20px;
+      background: #0f0f0f;
+      border: 1px solid #222;
+      border-left: 2px solid #666;
+      font-size: 0.85rem;
+      color: #999;
+      line-height: 1.5;
+    }
+
+    footer p {
+      margin: 0;
+    }
+
+    @media (max-width: 600px) {
+      h1 {
+        font-size: 1.8rem;
+      }
+
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .score-cards {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        flex-direction: column;
+        gap: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div>
+        <h1>CrossFit Performance Radar</h1>
+        <p class="subtitle">Analisi normalizzata 0–100 delle tre componenti atletiche</p>
+      </div>
+      <div class="overall-score">
+        <div class="score-value" id="overallScore">58</div>
+        <div class="score-label">OVERALL</div>
+      </div>
+    </header>
+
+    <!-- MAIN GRID -->
+    <div class="main-grid">
+      <!-- RADAR CHART -->
+      <div class="panel radar-section">
+        <div class="radar-container">
+          <canvas id="radarChart"></canvas>
+        </div>
+
+        <div class="score-cards">
+          <div class="score-card strength">
+            <div class="card-label">FORZA</div>
+            <div class="card-value" id="strengthScore">66</div>
+          </div>
+          <div class="score-card gymnastics">
+            <div class="card-label">GINNASTICA</div>
+            <div class="card-value" id="gymnasticsScore">57</div>
+          </div>
+          <div class="score-card engine">
+            <div class="card-label">MOTORE</div>
+            <div class="card-value" id="engineScore">48</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INPUT PANEL -->
+      <div class="panel input-section">
+        <h2>Input Atleta</h2>
+
+        <div class="input-group">
+          <label>Peso Corporeo (kg)</label>
+          <input type="number" id="bodyWeight" value="80" step="0.5" min="30" max="150">
+        </div>
+
+        <fieldset class="fieldset-group">
+          <legend>💪 Forza (Sollevamento)</legend>
+
+          <div class="input-group">
+            <label>Back Squat Max (kg)</label>
+            <input type="number" id="backSquat" value="160" step="1" min="0">
+            <div class="ratio-display" id="bsRatio">2.00x BW</div>
+          </div>
+
+          <div class="input-group">
+            <label>Clean & Jerk Max (kg)</label>
+            <input type="number" id="cleanJerk" value="120" step="1" min="0">
+            <div class="ratio-display" id="cjRatio">1.50x BW</div>
+          </div>
+
+          <div class="input-group">
+            <label>Snatch Max (kg)</label>
+            <input type="number" id="snatch" value="80" step="1" min="0">
+            <div class="ratio-display" id="snatchRatio">1.00x BW</div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset-group">
+          <legend>🤸 Ginnastica (Skill)</legend>
+
+          <div class="input-group">
+            <label>Pull-up Unbroken (max reps)</label>
+            <input type="number" id="pullupVolume" value="25" step="1" min="0">
+          </div>
+
+          <div class="input-group">
+            <label>Pull-up Zavorra (kg)</label>
+            <input type="number" id="pullupWeighted" value="20" step="0.5" min="0">
+            <div class="ratio-display" id="weightedRatio">25.0% BW</div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset-group">
+          <legend>🏃 Motore (Capacità Aerobica)</legend>
+
+          <div class="input-group">
+            <label>5 km Run (min:sec)</label>
+            <div class="time-input">
+              <input type="number" id="run5kmMin" value="21" step="1" min="0" max="99">
+              <span>:</span>
+              <input type="number" id="run5kmSec" value="30" step="1" min="0" max="59">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>1000 m Row (min:sec)</label>
+            <div class="time-input">
+              <input type="number" id="row1000mMin" value="3" step="1" min="0" max="99">
+              <span>:</span>
+              <input type="number" id="row1000mSec" value="30" step="1" min="0" max="59">
+            </div>
+          </div>
+        </fieldset>
+
+        <button class="breakdown-button" id="breakdownBtn">▶ Mostra Breakdown</button>
+      </div>
+    </div>
+
+    <!-- BREAKDOWN SECTION -->
+    <div class="breakdown-section" id="breakdownSection">
+      <h2>Dettaglio Score</h2>
+
+      <div class="breakdown-grid">
+        <div class="breakdown-category">
+          <h3>💪 FORZA</h3>
+          <div class="breakdown-item">
+            <span>Back Squat</span>
+            <span class="score" id="bsScore">66</span>
+          </div>
+          <div class="breakdown-item">
+            <span>Clean & Jerk</span>
+            <span class="score" id="cjScore">76</span>
+          </div>
+          <div class="breakdown-item">
+            <span>Snatch</span>
+            <span class="score" id="snatchScore">56</span>
+          </div>
+          <div class="breakdown-item total">
+            <span>TOTALE</span>
+            <span class="score" id="strengthTotalScore">66</span>
+          </div>
+        </div>
+
+        <div class="breakdown-category">
+          <h3>🤸 GINNASTICA</h3>
+          <div class="breakdown-item">
+            <span>Pull-up Volume (60%)</span>
+            <span class="score" id="volumeScore">50</span>
+          </div>
+          <div class="breakdown-item">
+            <span>Pull-up Zavorra (40%)</span>
+            <span class="score" id="weightedScore">27</span>
+          </div>
+          <div class="breakdown-item total">
+            <span>TOTALE</span>
+            <span class="score" id="gymnasticsTotalScore">42</span>
+          </div>
+        </div>
+
+        <div class="breakdown-category">
+          <h3>🏃 MOTORE</h3>
+          <div class="breakdown-item">
+            <span>5 km Run</span>
+            <span class="score" id="runScore">71</span>
+          </div>
+          <div class="breakdown-item">
+            <span>1000 m Row</span>
+            <span class="score" id="rowScore">28</span>
+          </div>
+          <div class="breakdown-item total">
+            <span>TOTALE</span>
+            <span class="score" id="engineTotalScore">48</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+      <p>
+        <strong>Nota metodologica:</strong> Gli score sono normalizzati rispetto a valori
+        euristici (Floor e Elite). L'aumento del peso corporeo favorisce la forza ma penalizza
+        ginnastica e motore. Un grafico sbilanciato indica specializzazione atletica.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    // ========================================================================
+    // MODELLO MATEMATICO
+    // ========================================================================
+
+    const PARAMS = {
+      strength: {
+        backSquat: { floor: 1.0, elite: 2.5 },
+        cleanJerk: { floor: 0.75, elite: 1.75 },
+        snatch: { floor: 0.5, elite: 1.4 },
+      },
+      gymnastics: {
+        pullupVolume: { floor: 0, elite: 50 },
+        pullupWeighted: { floor: 0, elite: 50 },
+      },
+      engine: {
+        run5km: { floor: 30 * 60, elite: 18 * 60 },
+        row1000m: { floor: 4 * 60, elite: 2 * 60 + 50 },
+      },
+    };
+
+    const WEIGHTS = {
+      strength: { backSquat: 0.4, cleanJerk: 0.3, snatch: 0.3 },
+      gymnastics: { volume: 0.6, weighted: 0.4 },
+    };
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function normalizeScore(value, floor, elite) {
+      if (floor === elite) return 0;
+      return clamp(((value - floor) / (elite - floor)) * 100, 0, 100);
+    }
+
+    function normalizeTimeScore(athleteTime, floor, elite) {
+      if (athleteTime <= elite) return 100;
+      if (athleteTime >= floor) return 0;
+      return clamp(((floor - athleteTime) / (floor - elite)) * 100, 0, 100);
+    }
+
+    // ========================================================================
+    // CALCOLO SCORE
+    // ========================================================================
+
+    function calculateStrengthScore(data) {
+      const bw = data.bodyWeight;
+
+      const bsRatio = data.backSquat / bw;
+      const cjRatio = data.cleanJerk / bw;
+      const snatchRatio = data.snatch / bw;
+
+      const bsScore = normalizeScore(bsRatio, PARAMS.strength.backSquat.floor, PARAMS.strength.backSquat.elite);
+      const cjScore = normalizeScore(cjRatio, PARAMS.strength.cleanJerk.floor, PARAMS.strength.cleanJerk.elite);
+      const snatchScore = normalizeScore(snatchRatio, PARAMS.strength.snatch.floor, PARAMS.strength.snatch.elite);
+
+      const composite = WEIGHTS.strength.backSquat * bsScore + WEIGHTS.strength.cleanJerk * cjScore + WEIGHTS.strength.snatch * snatchScore;
+
+      return { composite: Math.round(composite), backSquat: Math.round(bsScore), cleanJerk: Math.round(cjScore), snatch: Math.round(snatchScore) };
+    }
+
+    function calculateGymnasticsScore(data) {
+      const bw = data.bodyWeight;
+
+      const volumeScore = normalizeScore(data.pullupVolume, PARAMS.gymnastics.pullupVolume.floor, PARAMS.gymnastics.pullupVolume.elite);
+      const weightedPercentBW = (data.pullupWeighted / bw) * 100;
+      const weightedScore = normalizeScore(weightedPercentBW, PARAMS.gymnastics.pullupWeighted.floor, PARAMS.gymnastics.pullupWeighted.elite);
+
+      const composite = WEIGHTS.gymnastics.volume * volumeScore + WEIGHTS.gymnastics.weighted * weightedScore;
+
+      return { composite: Math.round(composite), volume: Math.round(volumeScore), weighted: Math.round(weightedScore) };
+    }
+
+    function calculateEngineScore(data) {
+      const run5kmSeconds = data.run5kmMinutes * 60 + data.run5kmSeconds;
+      const row1000mSeconds = data.row1000mMinutes * 60 + data.row1000mSeconds;
+
+      const runScore = normalizeTimeScore(run5kmSeconds, PARAMS.engine.run5km.floor, PARAMS.engine.run5km.elite);
+      const rowScore = normalizeTimeScore(row1000mSeconds, PARAMS.engine.row1000m.floor, PARAMS.engine.row1000m.elite);
+
+      const composite = (runScore + rowScore) / 2;
+
+      return { composite: Math.round(composite), run: Math.round(runScore), row: Math.round(rowScore) };
+    }
+
+    // ========================================================================
+    // UI UPDATE
+    // ========================================================================
+
+    let radarChart = null;
+
+    function updateUI() {
+      const data = {
+        bodyWeight: parseFloat(document.getElementById('bodyWeight').value),
+        backSquat: parseFloat(document.getElementById('backSquat').value),
+        cleanJerk: parseFloat(document.getElementById('cleanJerk').value),
+        snatch: parseFloat(document.getElementById('snatch').value),
+        pullupVolume: parseFloat(document.getElementById('pullupVolume').value),
+        pullupWeighted: parseFloat(document.getElementById('pullupWeighted').value),
+        run5kmMinutes: parseFloat(document.getElementById('run5kmMin').value),
+        run5kmSeconds: parseFloat(document.getElementById('run5kmSec').value),
+        row1000mMinutes: parseFloat(document.getElementById('row1000mMin').value),
+        row1000mSeconds: parseFloat(document.getElementById('row1000mSec').value),
+      };
+
+      const bw = data.bodyWeight;
+
+      // Update ratios
+      document.getElementById('bsRatio').textContent = (data.backSquat / bw).toFixed(2) + 'x BW';
+      document.getElementById('cjRatio').textContent = (data.cleanJerk / bw).toFixed(2) + 'x BW';
+      document.getElementById('snatchRatio').textContent = (data.snatch / bw).toFixed(2) + 'x BW';
+      document.getElementById('weightedRatio').textContent = ((data.pullupWeighted / bw) * 100).toFixed(1) + '% BW';
+
+      // Calculate scores
+      const strength = calculateStrengthScore(data);
+      const gymnastics = calculateGymnasticsScore(data);
+      const engine = calculateEngineScore(data);
+
+      // Update main score cards
+      document.getElementById('strengthScore').textContent = strength.composite;
+      document.getElementById('gymnasticsScore').textContent = gymnastics.composite;
+      document.getElementById('engineScore').textContent = engine.composite;
+
+      // Update overall
+      const overall = Math.round((strength.composite + gymnastics.composite + engine.composite) / 3);
+      document.getElementById('overallScore').textContent = overall;
+
+      // Update breakdown
+      document.getElementById('bsScore').textContent = strength.backSquat;
+      document.getElementById('cjScore').textContent = strength.cleanJerk;
+      document.getElementById('snatchScore').textContent = strength.snatch;
+      document.getElementById('strengthTotalScore').textContent = strength.composite;
+
+      document.getElementById('volumeScore').textContent = gymnastics.volume;
+      document.getElementById('weightedScore').textContent = gymnastics.weighted;
+      document.getElementById('gymnasticsTotalScore').textContent = gymnastics.composite;
+
+      document.getElementById('runScore').textContent = engine.run;
+      document.getElementById('rowScore').textContent = engine.row;
+      document.getElementById('engineTotalScore').textContent = engine.composite;
+
+      // Update chart
+      updateChart(strength.composite, gymnastics.composite, engine.composite);
+    }
+
+    function updateChart(strength, gymnastics, engine) {
+      const radarChartCanvas = document.getElementById('radarChart').getContext('2d');
+
+      if (radarChart) {
+        radarChart.data.datasets[0].data = [strength, gymnastics, engine];
+        radarChart.update();
+      } else {
+        radarChart = new Chart(radarChartCanvas, {
+          type: 'radar',
+          data: {
+            labels: ['Forza', 'Ginnastica', 'Motore'],
+            datasets: [
+              {
+                label: 'Score',
+                data: [strength, gymnastics, engine],
+                borderColor: '#00ff88',
+                backgroundColor: 'rgba(0, 255, 136, 0.15)',
+                borderWidth: 2,
+                pointRadius: 6,
+                pointHoverRadius: 8,
+                pointBackgroundColor: '#00ff88',
+                pointBorderColor: '#0a0a0a',
+                pointBorderWidth: 2,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: true,
+                labels: {
+                  color: '#fff',
+                  font: { size: 14, weight: 'bold' },
+                  padding: 20,
+                },
+              },
+            },
+            scales: {
+              r: {
+                min: 0,
+                max: 100,
+                grid: { color: '#333' },
+                ticks: { color: '#666', backdropColor: 'transparent' },
+                angleLines: { color: '#333' },
+              },
+            },
+          },
+        });
+      }
+    }
+
+    // ========================================================================
+    // EVENT LISTENERS
+    // ========================================================================
+
+    document.querySelectorAll('input').forEach((input) => {
+      input.addEventListener('change', updateUI);
+      input.addEventListener('input', updateUI);
+    });
+
+    document.getElementById('breakdownBtn').addEventListener('click', function () {
+      const section = document.getElementById('breakdownSection');
+      section.classList.toggle('show');
+      this.textContent = section.classList.contains('show') ? '▼ Nascondi Breakdown' : '▶ Mostra Breakdown';
+    });
+
+    // Initial load
+    updateUI();
+  </script>
+</body>
+</html>
